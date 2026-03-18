@@ -1,65 +1,105 @@
-import { NextResponse } from 'next/server';
+import { NextResponse } from "next/server";
 
 export async function POST(req: Request) {
-    try {
-        const { topic } = await req.json();
+  try {
+    const text = await req.text();
+    const body = JSON.parse(text || "{}");
+    const topic = body.topic || "Artificial Intelligence";
+    const isDeepResearch = body.isDeepResearch === true;
 
-        if (!topic) {
-            return NextResponse.json({ error: 'Topic is required' }, { status: 400 });
-        }
+    let prompt;
+    if (isDeepResearch) {
+      prompt = `
+You are an elite academic researcher and subject matter expert. 
 
-        // Since the system prompt requests a ready-to-use web app without providing 
-        // an API key, we format a robust mock response here. In a true production 
-        // environment, you would use an LLM provider such as Google GenAI:
-        // const model = genAI.getGenerativeModel({ model: "gemini-1.5-pro" });
-        // const result = await model.generateContent(`Format a roadmap for ${topic}...`);
+Conduct a DEEP, exhaustive technical analysis on the topic: "${topic}".
+Go beyond surface-level information. Include advanced terminology, recent breakthroughs, academic context, and rigorous concepts.
 
-        const mockResponse = {
-            overview: `${topic} is a transformative field that has garnered intense focus in recent years. It encompasses the principles and practices necessary to master this domain, offering vast opportunities for innovation, continuous learning, and career growth.`,
-            keyConcepts: [
-                `Core principles and theoretical fundamentals of ${topic}`,
-                `Modern paradigms, frameworks, and the broader ecosystem surrounding ${topic}`,
-                `Industry best practices, design patterns, and idiomatic approaches`,
-                `Performance optimization, scaling, and robust error handling`
-            ],
-            beginnerPath: [
-                `Understand the basic syntax, terminology, and foundational rules of ${topic}`,
-                `Set up your local development or learning environment seamlessly`,
-                `Complete a "Hello World" equivalent introductory project to apply basics`,
-                `Familiarize yourself with the primary tools, documentation, and resources`
-            ],
-            intermediatePath: [
-                `Dive into advanced concepts, abstract theories, and complex mechanics of ${topic}`,
-                `Learn how to integrate ${topic} securely and efficiently with other popular technologies`,
-                `Build a multi-faceted, dynamic project that solves a genuine, real-world problem`,
-                `Understand state management, system architecture, and collaborative deployment`
-            ],
-            advancedPath: [
-                `Master under-the-hood mechanics, memory management, and deep performance optimizations`,
-                `Contribute to open-source projects or write advanced tutorials to give back to the ${topic} community`,
-                `Architect enterprise-grade, highly available systems utilizing ${topic}`,
-                `Explore emerging trends, cutting-edge research, and future directions in the field`
-            ],
-            resources: [
-                `Official ${topic} Documentation - The definitive and best place to start`,
-                `Comprehensive Specialized Course on Coursera, Udemy, or edX`,
-                `"Advanced ${topic} Design Patterns" - Highly recommended reading material`,
-                `Top ${topic} community forums, subreddits, and active Discord servers`
-            ],
-            projects: [
-                `Beginner: Build a generic ${topic} tracking or to-do application`,
-                `Intermediate: Create an interactive dashboard utilizing ${topic} realtime analytics`,
-                `Advanced: Develop a scalable, full-stack SaaS product powered natively by ${topic}`
-            ]
-        };
+Return ONLY a valid JSON object matching this exact structure, where all arrays contain highly detailed, 1-2 sentence paragraphs (not short bullet points):
+{
+  "overview": "A comprehensive, multi-paragraph academic overview of the topic...",
+  "subtopics": ["Detailed explanation of first advanced subtopic...", "Detailed explanation of second advanced subtopic..."],
+  "keyConcepts": ["Advanced concept 1 explained in depth...", "Advanced concept 2 explained in depth..."],
+  "learningPath": ["Rigorous step 1 with specific prerequisites...", "Rigorous step 2..."],
+  "researchPapers": ["Title by Author (Year) - Summary of its significance...", "Title by Author (Year) - ..."],
+  "tools": ["Tool 1 - Why it's the industry standard and how it works under the hood...", "Tool 2 - ..."],
+  "applications": ["Complex real-world application 1...", "Complex real-world application 2..."],
+  "projects": ["Advanced theoretical project 1...", "Advanced engineering project 2..."]
+}
 
-        // Simulate network delay to give a realistic "researching" feel
-        await new Promise(resolve => setTimeout(resolve, 1500));
+Ensure the response is purely JSON.
+`;
+    } else {
+      prompt = `
+Generate a structured learning roadmap for ${topic} with sections: Topic Overview, Key Concepts, Beginner, Intermediate, Advanced, Resources, Projects.
 
-        return NextResponse.json(mockResponse);
-
-    } catch (error) {
-        console.error("Error generating roadmap:", error);
-        return NextResponse.json({ error: 'Failed to generate roadmap' }, { status: 500 });
+Return ONLY a valid JSON object matching this exact structure:
+{
+  "overview": "Detailed overview...",
+  "keyConcepts": ["Concept 1", "Concept 2"],
+  "beginnerPath": ["Step 1", "Step 2"],
+  "intermediatePath": ["Step 1", "Step 2"],
+  "advancedPath": ["Step 1", "Step 2"],
+  "resources": ["Resource 1", "Resource 2"],
+  "projects": ["Project 1", "Project 2"]
+}
+`;
     }
+
+    const response = await fetch("https://api.groq.com/openai/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": `Bearer ${process.env.GROQ_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: "llama-3.3-70b-versatile",
+        messages: [{ role: "user", content: prompt }],
+        response_format: { type: "json_object" }
+      }),
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      console.error("Groq API error:", data);
+      throw new Error(data.error?.message || "Error from Groq API");
+    }
+
+    const resultContent = data.choices?.[0]?.message?.content || "{}";
+    let result;
+    try {
+      result = JSON.parse(resultContent);
+    } catch (e) {
+      console.error("Error parsing JSON from Groq:", e);
+      result = isDeepResearch ? {
+        overview: resultContent,
+        subtopics: [],
+        keyConcepts: [],
+        learningPath: [],
+        researchPapers: [],
+        tools: [],
+        applications: [],
+        projects: []
+      } : {
+        overview: resultContent,
+        keyConcepts: [],
+        beginnerPath: [],
+        intermediatePath: [],
+        advancedPath: [],
+        resources: [],
+        projects: []
+      };
+    }
+    
+    result.isDeepResearch = isDeepResearch;
+
+    return NextResponse.json({ result });
+  } catch (error) {
+    console.error("ERROR:", error);
+    return NextResponse.json(
+      { error: "Something went wrong" },
+      { status: 500 }
+    );
+  }
 }

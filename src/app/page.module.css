@@ -15,8 +15,9 @@
 .title {
   font-size: 3.5rem;
   font-weight: 800;
-  background: linear-gradient(to right, #60a5fa, #a78bfa);
+  background: linear-gradient(135deg, #60a5fa 0%, #3b82f6 50%, #8b5cf6 100%);
   -webkit-background-clip: text;
+  background-clip: text;
   -webkit-text-fill-color: transparent;
   margin-bottom: 1rem;
   letter-spacing: -0.05em;
@@ -99,6 +100,32 @@
   cursor: not-allowed;
 }
 
+.buttonGroup {
+  display: flex;
+  gap: 1rem;
+  width: 100%;
+}
+
+@media (max-width: 600px) {
+  .buttonGroup {
+    flex-direction: column;
+  }
+}
+
+.deepResearchButton {
+  background: linear-gradient(135deg, #10b981, #059669);
+  flex: 1;
+}
+
+.btnStandard {
+  flex: 1;
+}
+
+.active {
+  box-shadow: 0 0 15px rgba(16, 185, 129, 0.6);
+  border: 1px solid #34d399;
+}
+
 .results {
   width: 100%;
   display: flex;
@@ -108,21 +135,43 @@
 }
 
 .section {
-  padding: 2rem;
-  transition: transform 0.3s ease;
+  padding: 2.5rem;
+  transition: all 0.3s ease;
+  display: flex;
+  flex-direction: column;
 }
 
 .section:hover {
-  transform: translateY(-2px);
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+  border-color: rgba(255, 255, 255, 0.15);
+  background: rgba(30, 41, 59, 0.85); /* Slightly darker/more opaque glass on hover */
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  padding-bottom: 1.25rem;
+}
+
+.sectionIcon {
+  color: #60a5fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(59, 130, 246, 0.15);
+  padding: 0.6rem;
+  border-radius: 10px;
 }
 
 .sectionTitle {
-  font-size: 1.4rem;
-  color: #f1f5f9;
-  margin-bottom: 1.25rem;
-  border-bottom: 1px solid var(--glass-border);
-  padding-bottom: 0.75rem;
+  font-size: 1.35rem;
+  color: #f8fafc;
   font-weight: 600;
+  margin: 0;
 }
 
 .sectionContent {
@@ -159,26 +208,53 @@
   animation: fadeIn 0.5s ease-out;
 }
 
-.spinner {
-  width: 48px;
-  height: 48px;
-  border: 4px solid rgba(255, 255, 255, 0.1);
-  border-top-color: var(--accent);
+.spinnerWrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.spinnerOrb, .spinnerOrb2, .spinnerOrb3 {
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  animation: spin 1s linear infinite;
+  background-color: var(--accent, #60a5fa);
+  animation: bounce 1.4s infinite ease-in-out both;
+}
+
+.spinnerOrb {
+  animation-delay: -0.32s;
+}
+
+.spinnerOrb2 {
+  animation-delay: -0.16s;
 }
 
 .loadingText {
   color: var(--text-muted);
   font-size: 1.1rem;
   letter-spacing: 0.05em;
-  animation: pulse 1.5s infinite alternate;
+  animation: fadePulse 2s infinite ease-in-out;
+  min-height: 1.5rem;
+  margin-top: 0.5rem;
 }
 
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
+@keyframes bounce {
+  0%, 80%, 100% {
+    transform: scale(0);
+    opacity: 0.3;
   }
+  40% {
+    transform: scale(1);
+    opacity: 1;
+    box-shadow: 0 0 12px var(--accent-glow, rgba(96, 165, 250, 0.6));
+  }
+}
+
+@keyframes fadePulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
 }
 
 @keyframes slideUp {
